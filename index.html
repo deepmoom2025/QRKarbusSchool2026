@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>توليد رموز QR - روضة وابتدائية الكربوس</title>
+    
+    <!-- خطوط جوجل (تعمل عند توفر الإنترنت، وهناك خط بديل محلي لحالات الانقطاع) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- مكتبة QRCode.js (من الـ CDN الأسرع لـ GitHub) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- تصميم CSS نقي ومدمج (ليعمل الموقع بسرعة فائقة وبدون الحاجة لإنترنت للتصميم) -->
+    <style>
+        :root {
+            --c-main: #0284c7;
+            --c-dark: #0369a1;
+            --c-accent: #f59e0b;
+            --c-accent-hover: #d97706;
+            --c-light: #e0f2fe;
+            --c-bg: #f8fafc;
+            --c-white: #ffffff;
+            --c-text: #1e293b;
+            --c-text-muted: #64748b;
+            --c-border: #e2e8f0;
+            --c-error: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+            background-color: var(--c-bg);
+            color: var(--c-text);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(10px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+
+        .no-select { user-select: none; }
+
+        /* الترويسة */
+        header {
+            background: linear-gradient(to right, var(--c-dark), var(--c-main));
+            color: var(--c-white);
+            padding: 3rem 1rem;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+        .header-shape-1 { position: absolute; top: 0; right: 0; width: 16rem; height: 16rem; background: var(--c-white); opacity: 0.05; border-radius: 50%; transform: translate(33%, -50%); }
+        .header-shape-2 { position: absolute; bottom: 0; left: 0; width: 10rem; height: 10rem; background: var(--c-accent); opacity: 0.2; border-radius: 50%; transform: translate(-33%, 33%); }
+        .header-content { position: relative; z-index: 10; max-width: 1200px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .icon-box { background: var(--c-white); padding: 0.75rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 1rem; color: var(--c-main); }
+        h1 { font-size: 2.25rem; font-weight: 800; margin-bottom: 0.5rem; letter-spacing: -0.025em; }
+        .subtitle { color: var(--c-light); font-size: 1.125rem; max-width: 42rem; opacity: 0.9; font-weight: 600; }
+
+        @media (min-width: 768px) {
+            h1 { font-size: 3rem; }
+            .subtitle { font-size: 1.25rem; }
+            header { padding: 4rem 1rem; }
+        }
+
+        /* المحتوى الرئيسي */
+        main { flex-grow: 1; max-width: 1280px; margin: 0 auto; padding: 2rem 1rem; width: 100%; position: relative; z-index: 20; margin-top: -1.5rem; }
+
+        .input-card { background: var(--c-white); border-radius: 1rem; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); padding: 1.5rem; max-width: 56rem; margin: 0 auto; border: 1px solid var(--c-border); }
+        @media (min-width: 768px) { .input-card { padding: 2.5rem; } }
+
+        .section-title { text-align: center; margin-bottom: 1.5rem; }
+        .section-title h2 { font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .section-title p { color: var(--c-text-muted); font-size: 0.875rem; }
+
+        .input-wrapper { position: relative; margin-bottom: 1.5rem; }
+        textarea { width: 100%; background: var(--c-bg); border: 1px solid #cbd5e1; color: var(--c-text); border-radius: 0.75rem; padding: 1rem; font-size: 1rem; resize: vertical; transition: all 0.2s; outline: none; }
+        textarea:focus { border-color: var(--c-main); box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.2); }
+        textarea.error-border { border-color: var(--c-error); box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2); }
+        .error-msg { color: var(--c-error); font-size: 0.875rem; font-weight: 600; margin-top: 0.5rem; display: none; }
+
+        .buttons-group { display: flex; flex-direction: column; gap: 1rem; justify-content: center; }
+        @media (min-width: 640px) { .buttons-group { flex-direction: row; } }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.75rem 2rem; border-radius: 0.75rem; font-weight: 700; cursor: pointer; transition: all 0.3s; border: none; font-size: 1.125rem; font-family: inherit; }
+        .btn-primary { background: var(--c-main); color: var(--c-white); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); }
+        .btn-primary:hover { background: var(--c-dark); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .btn-secondary { background: #e2e8f0; color: #334155; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        
+        .btn-action { padding: 0.5rem; font-size: 0.875rem; flex: 1; border-radius: 0.5rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+        .btn-download { background: var(--c-accent); color: var(--c-white); }
+        .btn-download:hover { background: var(--c-accent-hover); }
+        .btn-share { background: #f1f5f9; color: var(--c-dark); border: 1px solid #e2e8f0; }
+        .btn-share:hover { background: #e2e8f0; }
+
+        /* الفاصل */
+        .divider { display: none; align-items: center; justify-content: center; margin: 3rem 0; }
+        .divider.active { display: flex; }
+        .divider-line { flex-grow: 1; max-width: 20rem; border-top: 1px solid #cbd5e1; }
+        .divider-text { padding: 0 1rem; color: #94a3b8; font-weight: 700; font-size: 0.875rem; }
+
+        /* شبكة النتائج */
+        .results-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
+        @media (min-width: 640px) { .results-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (min-width: 1024px) { .results-grid { grid-template-columns: repeat(3, 1fr); } }
+        @media (min-width: 1280px) { .results-grid { grid-template-columns: repeat(4, 1fr); } }
+
+        .qr-card { background: var(--c-white); border-radius: 1rem; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--c-border); overflow: hidden; display: flex; flex-direction: column; transition: box-shadow 0.3s; }
+        .qr-card:hover { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1); }
+        
+        .qr-header { background: var(--c-bg); border-bottom: 1px solid var(--c-border); padding: 0.75rem; text-align: center; }
+        .qr-badge { display: inline-block; background: var(--c-light); color: var(--c-dark); font-size: 0.75rem; padding: 0.25rem 0.5rem; border-radius: 9999px; font-weight: 700; margin-bottom: 0.5rem; }
+        .qr-url { font-size: 0.875rem; color: var(--c-text-muted); font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.5rem; direction: ltr; text-align: left; }
+
+        .qr-body { padding: 1.5rem; display: flex; flex-grow: 1; flex-direction: column; align-items: center; justify-content: center; }
+        .qr-canvas-container { margin-bottom: 1rem; width: 100%; display: flex; justify-content: center; }
+        .qr-canvas-container img, .qr-canvas-container canvas { border-radius: 0.5rem; padding: 0.5rem; background: white; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); border: 1px solid var(--c-border); margin: 0 auto; }
+        
+        .card-actions { display: flex; gap: 0.5rem; width: 100%; margin-top: auto; }
+
+        /* التذييل */
+        footer { background: #0f172a; color: #94a3b8; padding: 1.5rem 0; margin-top: 3rem; text-align: center; }
+        footer p { margin-bottom: 0.5rem; }
+        .footer-accent { color: var(--c-accent); font-weight: 700; }
+        .footer-small { font-size: 0.875rem; opacity: 0.75; }
+        
+        /* أدوات عامة */
+        .svg-icon { width: 1.5rem; height: 1.5rem; }
+        .svg-icon-sm { width: 1.25rem; height: 1.25rem; }
+    </style>
+</head>
+<body>
+
+    <!-- الترويسة -->
+    <header>
+        <div class="header-shape-1"></div>
+        <div class="header-shape-2"></div>
+        
+        <div class="header-content">
+            <div class="icon-box">
+                <!-- أيقونة QR Code الأنيقة -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon" style="width: 3rem; height: 3rem;" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5Z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75ZM6.75 16.5h.75v.75h-.75v-.75ZM16.5 6.75h.75v.75h-.75v-.75ZM13.5 13.5h.75v.75h-.75v-.75ZM13.5 19.5h.75v.75h-.75v-.75ZM19.5 13.5h.75v.75h-.75v-.75ZM19.5 19.5h.75v.75h-.75v-.75ZM16.5 16.5h.75v.75h-.75v-.75Z" />
+                </svg>
+            </div>
+            <h1>روضة وابتدائية الكربوس</h1>
+            <p class="subtitle">النظام الذكي لتحويل الروابط إلى رموز استجابة سريعة (QR Code)</p>
+        </div>
+    </header>
+
+    <!-- المحتوى الرئيسي -->
+    <main>
+        
+        <!-- قسم الإدخال -->
+        <div class="input-card">
+            <div class="section-title">
+                <h2>أدخل الروابط هنا</h2>
+                <p>يمكنك إدخال رابط واحد، أو مجموعة روابط (كل رابط في سطر منفصل)</p>
+            </div>
+
+            <div class="input-wrapper">
+                <textarea id="linksInput" rows="6" 
+                    placeholder="https://example.com/lesson1&#10;https://example.com/homework&#10;https://example.com/activity"
+                    dir="ltr"></textarea>
+                <p id="errorMessage" class="error-msg">الرجاء إدخال رابط واحد على الأقل!</p>
+            </div>
+
+            <div class="buttons-group">
+                <button class="btn btn-primary" onclick="generateQRCodes()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                    </svg>
+                    توليد رموز QR
+                </button>
+                
+                <button class="btn btn-secondary" onclick="clearInput()">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                    مسح الكل
+                </button>
+            </div>
+        </div>
+
+        <div id="resultsDivider" class="divider">
+            <div class="divider-line"></div>
+            <span class="divider-text">النتائج</span>
+            <div class="divider-line"></div>
+        </div>
+
+        <!-- شبكة عرض النتائج -->
+        <div id="qrResultsGrid" class="results-grid">
+            <!-- سيتم حقن رموز QR هنا بواسطة الجافاسكربت -->
+        </div>
+
+    </main>
+
+    <!-- التذييل -->
+    <footer>
+        <div class="container mx-auto px-4">
+            <p>صمم خصيصاً لـ <span class="footer-accent">روضة وابتدائية الكربوس</span></p>
+            <p class="footer-small">جميع الحقوق محفوظة &copy; <span id="currentYear"></span></p>
+        </div>
+    </footer>
+
+    <!-- منطق العمل (JavaScript) -->
+    <script>
+        document.getElementById('currentYear').textContent = new Date().getFullYear();
+
+        function clearInput() {
+            document.getElementById('linksInput').value = '';
+            document.getElementById('qrResultsGrid').innerHTML = '';
+            document.getElementById('resultsDivider').classList.remove('active');
+            hideError();
+        }
+
+        function hideError() {
+            document.getElementById('errorMessage').style.display = 'none';
+            document.getElementById('linksInput').classList.remove('error-border');
+        }
+
+        function showError() {
+            document.getElementById('errorMessage').style.display = 'block';
+            document.getElementById('linksInput').classList.add('error-border');
+        }
+
+        function generateQRCodes() {
+            const inputElement = document.getElementById('linksInput');
+            const resultsGrid = document.getElementById('qrResultsGrid');
+            const divider = document.getElementById('resultsDivider');
+            
+            const rawText = inputElement.value;
+            const lines = rawText.split(/\r?\n/);
+            const validUrls = lines.map(line => line.trim()).filter(line => line.length > 0);
+
+            if (validUrls.length === 0) {
+                showError();
+                return;
+            }
+
+            hideError();
+            resultsGrid.innerHTML = '';
+            divider.classList.add('active');
+
+            validUrls.forEach((url, index) => {
+                let formattedUrl = url;
+                if (!/^https?:\/\//i.test(url)) {
+                    formattedUrl = 'https://' + url; 
+                }
+
+                const card = document.createElement('div');
+                card.className = 'qr-card fade-in';
+                card.style.animationDelay = `${index * 0.1}s`;
+
+                const cardHeader = document.createElement('div');
+                cardHeader.className = 'qr-header';
+                
+                const badge = document.createElement('span');
+                badge.className = 'qr-badge';
+                badge.textContent = `رمز #${index + 1}`;
+
+                const urlText = document.createElement('p');
+                urlText.className = 'qr-url';
+                urlText.title = formattedUrl;
+                urlText.textContent = formattedUrl;
+
+                cardHeader.appendChild(badge);
+                cardHeader.appendChild(urlText);
+
+                const cardBody = document.createElement('div');
+                cardBody.className = 'qr-body';
+
+                const qrContainer = document.createElement('div');
+                qrContainer.className = 'qr-canvas-container';
+                const qrId = `qr-${Date.now()}-${index}`;
+                qrContainer.id = qrId;
+
+                const buttonsContainer = document.createElement('div');
+                buttonsContainer.className = 'card-actions';
+
+                // 1. زر التحميل المباشر (للمتصفحات الطبيعية)
+                const openSaveBtn = document.createElement('button');
+                openSaveBtn.className = 'btn btn-action btn-download';
+                openSaveBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    تنزيل الصورة
+                `;
+                openSaveBtn.onclick = function() {
+                    downloadQRImage(qrId, `QR_Karboos_${index + 1}`);
+                };
+
+                // 2. زر المشاركة الذي يرسل الصورة
+                const shareBtn = document.createElement('button');
+                shareBtn.className = 'btn btn-action btn-share';
+                shareBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="svg-icon-sm" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    مشاركة
+                `;
+                shareBtn.onclick = function() {
+                    smartShareImage(qrId, formattedUrl, index + 1);
+                };
+
+                buttonsContainer.appendChild(openSaveBtn);
+                buttonsContainer.appendChild(shareBtn);
+                
+                cardBody.appendChild(qrContainer);
+                cardBody.appendChild(buttonsContainer);
+                card.appendChild(cardHeader);
+                card.appendChild(cardBody);
+                resultsGrid.appendChild(card);
+
+                // توليد الباركود
+                new QRCode(document.getElementById(qrId), {
+                    text: formattedUrl,
+                    width: 200,
+                    height: 200,
+                    colorDark : "#0f172a",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+
+                // تأكيد تحويل الكانفاس إلى صورة مرئية
+                setTimeout(() => {
+                    const canvasElement = document.querySelector(`#${qrId} canvas`);
+                    const imgElement = document.querySelector(`#${qrId} img`);
+                    if (canvasElement && imgElement) {
+                        imgElement.src = canvasElement.toDataURL("image/png");
+                        imgElement.style.display = "block";
+                        canvasElement.style.display = "none";
+                    }
+                }, 150);
+            });
+
+            divider.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        // ==========================================
+        // 1. نظام التحميل المباشر للمتصفح (Web Download)
+        // ==========================================
+        function downloadQRImage(qrContainerId, filename) {
+            const qrContainer = document.getElementById(qrContainerId);
+            const originalImg = qrContainer.querySelector('img');
+            const originalCanvas = qrContainer.querySelector('canvas');
+            
+            let dataUrl = '';
+            if (originalImg && originalImg.src) {
+                dataUrl = originalImg.src;
+            } else if (originalCanvas) {
+                dataUrl = originalCanvas.toDataURL("image/png");
+            }
+
+            if (!dataUrl) {
+                alert("الرجاء الانتظار قليلاً، جاري تجهيز الصورة...");
+                return;
+            }
+
+            // إنشاء رابط تحميل مباشر والضغط عليه برمجياً
+            const downloadLink = document.createElement('a');
+            downloadLink.href = dataUrl;
+            downloadLink.download = filename + '.png';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
+            document.body.removeChild(downloadLink);
+        }
+
+        // ==========================================
+        // 2. نظام المشاركة الذكي (يدعم مشاركة الصورة والنص معاً)
+        // ==========================================
+        function dataURLtoBlob(dataurl) {
+            let arr = dataurl.split(','), mime = arr[0].match(/:(.*?);/)[1],
+                bstr = atob(arr[1]), n = bstr.length, u8arr = new Uint8Array(n);
+            while(n--){
+                u8arr[n] = bstr.charCodeAt(n);
+            }
+            return new Blob([u8arr], {type:mime});
+        }
+
+        async function smartShareImage(qrContainerId, url, index) {
+            const textToShare = 'رابط من روضة وابتدائية الكربوس:\n\n' + url;
+            const qrContainer = document.getElementById(qrContainerId);
+            const originalImg = qrContainer.querySelector('img');
+            const originalCanvas = qrContainer.querySelector('canvas');
+            
+            let dataUrl = '';
+            if (originalImg && originalImg.src) {
+                dataUrl = originalImg.src;
+            } else if (originalCanvas) {
+                dataUrl = originalCanvas.toDataURL("image/png");
+            }
+
+            if (!dataUrl) {
+                alert("الرجاء الانتظار قليلاً، جاري تجهيز الصورة...");
+                return;
+            }
+
+            try {
+                const blob = dataURLtoBlob(dataUrl);
+                const file = new File([blob], `QR_Code_${index}.png`, { type: "image/png" });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'مشاركة رمز QR من مدرسة الكربوس',
+                        text: textToShare
+                    });
+                } else {
+                    throw new Error("File sharing not supported");
+                }
+            } catch (error) {
+                if (error.name === 'AbortError') return;
+                fallbackShareText(textToShare);
+            }
+        }
+
+        async function fallbackShareText(text) {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'مشاركة رابط من مدرسة الكربوس',
+                        text: text
+                    });
+                } catch (error) {
+                    if (error.name !== 'AbortError') {
+                        fallbackCopyToClipboard(text);
+                    }
+                }
+            } else {
+                fallbackCopyToClipboard(text);
+            }
+        }
+
+        function fallbackCopyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert("عذراً، مشاركة الصورة المباشرة غير مدعومة في جهازك.\n✅ تم نسخ الرابط بدلاً منها.");
+                }).catch(() => {
+                    forcePromptCopy(text);
+                });
+            } else {
+                try {
+                    const textArea = document.createElement("textarea");
+                    textArea.value = text;
+                    textArea.style.position = "fixed"; 
+                    textArea.style.top = "-999999px"; 
+                    document.body.appendChild(textArea);
+                    
+                    textArea.focus();
+                    textArea.select();
+                    
+                    const successful = document.execCommand('copy');
+                    textArea.remove();
+                    
+                    if (successful) {
+                        alert("عذراً، مشاركة الصورة المباشرة غير مدعومة.\n✅ تم نسخ الرابط بنجاح.");
+                    } else {
+                        forcePromptCopy(text);
+                    }
+                } catch (err) {
+                    forcePromptCopy(text);
+                }
+            }
+        }
+
+        function forcePromptCopy(text) {
+            window.prompt("عذراً، مشاركة الصور غير مدعومة.\nالرجاء تحديد النص أدناه ونسخه يدوياً:", text);
+        }
+    </script>
+</body>
+</html>
